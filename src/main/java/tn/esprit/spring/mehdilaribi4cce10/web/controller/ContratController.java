@@ -46,6 +46,14 @@ public class ContratController {
         return contratService.create(contrat);
     }
 
+    @Operation(summary = "Créer un nouveau contrat avec ses paiements")
+    @ApiResponse(responseCode = "201", description = "Contrat et paiements créés avec succès")
+    @PostMapping("/with-payments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Contrat addWithPayments(@RequestBody Contrat contrat) {
+        return contratService.addWithPayments(contrat);
+    }
+
     @Operation(summary = "Mettre à jour un contrat existant")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Contrat mis à jour"),

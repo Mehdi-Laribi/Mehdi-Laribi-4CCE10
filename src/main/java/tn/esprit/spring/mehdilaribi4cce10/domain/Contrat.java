@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.ToString;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -15,6 +16,7 @@ import java.util.Set;
 @Table(name = "contrat")
 @Getter
 @Setter
+@ToString(exclude = {"reservation", "paiements"})
 @NoArgsConstructor
 @AllArgsConstructor
 public class Contrat {

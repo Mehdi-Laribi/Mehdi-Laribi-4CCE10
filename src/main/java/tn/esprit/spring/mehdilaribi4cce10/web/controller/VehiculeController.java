@@ -49,4 +49,34 @@ public class VehiculeController {
     public void deleteById(@PathVariable Long id) {
         vehiculeService.deleteById(id);
     }
+
+    @Operation(summary = "Affecter une agence à un véhicule")
+    @PutMapping("/{idVehicule}/agence/{idAgence}")
+    public Vehicule assignAgence(@PathVariable Long idVehicule,
+                                 @PathVariable Long idAgence) {
+        return vehiculeService.assignAgence(idVehicule, idAgence);
+    }
+
+    @Operation(summary = "Affecter un équipement à un véhicule")
+    @PutMapping("/{idVehicule}/equipement/{idEquipement}")
+    public Vehicule assignEquipement(@PathVariable Long idVehicule,
+                                     @PathVariable Long idEquipement) {
+        return vehiculeService.assignEquipement(idVehicule, idEquipement);
+    }
+
+    @Operation(summary = "Désaffecter un équipement d'un véhicule")
+    @DeleteMapping("/{idVehicule}/equipement/{idEquipement}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unassignEquipement(@PathVariable Long idVehicule,
+                                   @PathVariable Long idEquipement) {
+        vehiculeService.unassignEquipement(idVehicule, idEquipement);
+    }
+
+    @Operation(summary = "Créer un véhicule et l'affecter directement à une agence")
+    @PostMapping("/agence/{idAgence}")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Vehicule addAndAssignAgence(@RequestBody Vehicule vehicule,
+                                       @PathVariable Long idAgence) {
+        return vehiculeService.addAndAssignAgence(vehicule, idAgence);
+    }
 }
