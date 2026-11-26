@@ -1,16 +1,26 @@
 package tn.esprit.spring.mehdilaribi4cce10.service;
 
+import tn.esprit.spring.mehdilaribi4cce10.web.dto.VehiculeDTO;
+
 import java.util.List;
-import tn.esprit.spring.mehdilaribi4cce10.domain.Vehicule;
 
 public interface IVehiculeService {
-    Vehicule create(Vehicule vehicule);
-    Vehicule findById(Long id);
-    List<Vehicule> findAll();
-    Vehicule update(Long id, Vehicule vehicule);
+
+    VehiculeDTO create(VehiculeDTO dto);
+
+    VehiculeDTO findById(Long id);
+
+    List<VehiculeDTO> findAll();
+
+    VehiculeDTO update(Long id, VehiculeDTO dto);
+
     void deleteById(Long id);
-    Vehicule assignAgence(Long idVehicule, Long idAgence);
-    Vehicule assignEquipement(Long idVehicule, Long idEquipement);
+
+    VehiculeDTO assignAgence(Long idVehicule, Long idAgence);
+
+    VehiculeDTO assignEquipement(Long idVehicule, Long idEquipement);
+
     void unassignEquipement(Long idVehicule, Long idEquipement);
-    Vehicule addAndAssignAgence(Vehicule vehicule, Long idAgence);
+
+    VehiculeDTO addAndAssignAgence(VehiculeDTO dto, Long idAgence);
 }

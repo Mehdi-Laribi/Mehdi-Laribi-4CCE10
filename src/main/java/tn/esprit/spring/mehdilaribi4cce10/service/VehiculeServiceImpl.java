@@ -1,6 +1,5 @@
 package tn.esprit.spring.mehdilaribi4cce10.service;
 
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,6 +10,10 @@ import tn.esprit.spring.mehdilaribi4cce10.exception.ResourceNotFoundException;
 import tn.esprit.spring.mehdilaribi4cce10.repository.IAgenceRepository;
 import tn.esprit.spring.mehdilaribi4cce10.repository.IEquipementRepository;
 import tn.esprit.spring.mehdilaribi4cce10.repository.IVehiculeRepository;
+import tn.esprit.spring.mehdilaribi4cce10.web.dto.VehiculeDTO;
+import tn.esprit.spring.mehdilaribi4cce10.web.mapper.VehiculeMapper;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -19,38 +22,48 @@ public class VehiculeServiceImpl implements IVehiculeService {
     private final IVehiculeRepository vehiculeRepository;
     private final IAgenceRepository agenceRepository;
     private final IEquipementRepository equipementRepository;
+    private final VehiculeMapper vehiculeMapper;
 
     @Override
-    public Vehicule create(Vehicule vehicule) {
-        if (vehicule.getIdVehicule() != null) {
+    public VehiculeDTO create(VehiculeDTO dto) {
+        if (dto.getIdVehicule() != null) {
             throw new IllegalArgumentException("L'identifiant doit être null pour la création");
         }
-        verifier(vehicule);
-        return vehiculeRepository.save(vehicule);
+        verifierTarif(dto);
+        Vehicule entity = vehiculeMapper.toEntity(dto);
+        if (dto.getAgenceId() != null) {
+            Agence agence = agenceRepository.findById(dto.getAgenceId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Agence", dto.getAgenceId()));
+            entity.setAgence(agence);
+        }
+        return vehiculeMapper.toDto(vehiculeRepository.save(entity));
     }
 
     @Override
-    public Vehicule findById(Long id) {
-        return vehiculeRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Vehicule", id));
+    public VehiculeDTO findById(Long id) {
+        return vehiculeMapper.toDto(getVehiculeEntity(id));
     }
 
     @Override
-    public List<Vehicule> findAll() {
-        return vehiculeRepository.findAll();
+    public List<VehiculeDTO> findAll() {
+        return vehiculeRepository.findAll()
+                .stream()
+                .map(vehiculeMapper::toDto)
+                .toList();
     }
 
     @Override
-    public Vehicule update(Long id, Vehicule vehicule) {
-        verifier(vehicule);
-        Vehicule existant = findById(id);
-        existant.setImmatriculation(vehicule.getImmatriculation());
-        existant.setMarque(vehicule.getMarque());
-        existant.setModele(vehicule.getModele());
-        existant.setCategorie(vehicule.getCategorie());
-        existant.setTarifJournalier(vehicule.getTarifJournalier());
-        existant.setStatut(vehicule.getStatut());
-        return vehiculeRepository.save(existant);
+    @Transactional
+    public VehiculeDTO update(Long id, VehiculeDTO dto) {
+        verifierTarif(dto);
+        Vehicule existant = getVehiculeEntity(id);
+        vehiculeMapper.updateEntityFromDto(dto, existant);
+        if (dto.getAgenceId() != null) {
+            Agence agence = agenceRepository.findById(dto.getAgenceId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Agence", dto.getAgenceId()));
+            existant.setAgence(agence);
+        }
+        return vehiculeMapper.toDto(vehiculeRepository.save(existant));
     }
 
     @Override
@@ -63,53 +76,55 @@ public class VehiculeServiceImpl implements IVehiculeService {
 
     @Override
     @Transactional
-    public Vehicule assignAgence(Long idVehicule, Long idAgence) {
-        Vehicule vehicule = findById(idVehicule);
+    public VehiculeDTO assignAgence(Long idVehicule, Long idAgence) {
+        Vehicule vehicule = getVehiculeEntity(idVehicule);
         Agence agence = agenceRepository.findById(idAgence)
                 .orElseThrow(() -> new ResourceNotFoundException("Agence", idAgence));
-
         vehicule.setAgence(agence);
-        return vehiculeRepository.save(vehicule);
+        return vehiculeMapper.toDto(vehiculeRepository.save(vehicule));
     }
 
     @Override
     @Transactional
-    public Vehicule assignEquipement(Long idVehicule, Long idEquipement) {
-        Vehicule vehicule = findById(idVehicule);
+    public VehiculeDTO assignEquipement(Long idVehicule, Long idEquipement) {
+        Vehicule vehicule = getVehiculeEntity(idVehicule);
         Equipement equipement = equipementRepository.findById(idEquipement)
                 .orElseThrow(() -> new ResourceNotFoundException("Equipement", idEquipement));
-
         vehicule.getEquipements().add(equipement);
-        return vehiculeRepository.save(vehicule);
+        return vehiculeMapper.toDto(vehiculeRepository.save(vehicule));
     }
 
     @Override
     @Transactional
     public void unassignEquipement(Long idVehicule, Long idEquipement) {
-        Vehicule vehicule = findById(idVehicule);
+        Vehicule vehicule = getVehiculeEntity(idVehicule);
         Equipement equipement = equipementRepository.findById(idEquipement)
                 .orElseThrow(() -> new ResourceNotFoundException("Equipement", idEquipement));
-
         vehicule.getEquipements().remove(equipement);
         vehiculeRepository.save(vehicule);
     }
 
     @Override
     @Transactional
-    public Vehicule addAndAssignAgence(Vehicule vehicule, Long idAgence) {
-        if (vehicule.getIdVehicule() != null) {
+    public VehiculeDTO addAndAssignAgence(VehiculeDTO dto, Long idAgence) {
+        if (dto.getIdVehicule() != null) {
             throw new IllegalArgumentException("L'identifiant doit être null pour la création");
         }
-        verifier(vehicule);
+        verifierTarif(dto);
         Agence agence = agenceRepository.findById(idAgence)
                 .orElseThrow(() -> new ResourceNotFoundException("Agence", idAgence));
-
-        vehicule.setAgence(agence);
-        return vehiculeRepository.save(vehicule);
+        Vehicule entity = vehiculeMapper.toEntity(dto);
+        entity.setAgence(agence);
+        return vehiculeMapper.toDto(vehiculeRepository.save(entity));
     }
 
-    private void verifier(Vehicule vehicule) {
-        if (vehicule.getTarifJournalier() != null && vehicule.getTarifJournalier().signum() < 0) {
+    private Vehicule getVehiculeEntity(Long id) {
+        return vehiculeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicule", id));
+    }
+
+    private void verifierTarif(VehiculeDTO dto) {
+        if (dto.getTarifJournalier() != null && dto.getTarifJournalier().signum() < 0) {
             throw new IllegalArgumentException("Le tarif journalier ne peut pas être négatif");
         }
     }
